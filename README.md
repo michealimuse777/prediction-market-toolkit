@@ -2,9 +2,9 @@
 
 # 🔮 Prediction Market Toolkit
 
-**Real-time trading infrastructure for prediction markets**
+**A Python toolkit for researching and paper-testing prediction-market strategies**
 
-A modular, production-grade framework for building automated trading systems on [Polymarket](https://polymarket.com) and other prediction market platforms.
+A modular Python codebase for fetching [Polymarket](https://polymarket.com) market data, composing strategy signals, and simulating trades locally. It is designed as an educational and experimentation project, with paper trading as the supported default.
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://python.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
@@ -15,15 +15,15 @@ A modular, production-grade framework for building automated trading systems on 
 
 ## ⚡ What It Does
 
-- **Real-time market ingestion** via WebSocket and REST APIs
+- **Market data ingestion** through REST and WebSocket clients
 - **Pluggable strategy framework** — write strategies, not boilerplate
 - **Signal aggregation** with configurable weights and consensus
-- **Paper & live execution** through the Polymarket CLOB API
-- **Risk management** with Kelly Criterion sizing and drawdown protection
-- **Backtesting engine** for strategy evaluation on historical data
-- **Telegram control** for remote monitoring and management
+- **Paper-trading execution** with virtual balances, position limits, and P&L tracking
+- **Risk-control examples** including capped sizing, cooldowns, trade limits, and drawdown checks
+- **Backtesting utilities** for evaluating strategies against local historical data
+- **Optional Telegram interface** for inspecting a running local engine
 
-> *Built while developing a multi-strategy trading system processing 200+ markets every 2 seconds with real-time data, machine learning models, and automated execution.*
+> **Scope:** This is a research and paper-trading toolkit. Example strategies, backtests, and simulated P&L do not demonstrate profitability or predict future results.
 
 ---
 
@@ -34,8 +34,8 @@ Market Data ──→ Filters ──→ Strategies ──→ Signals ──→ E
     │                          │              │            │
     ▼                          ▼              ▼            ▼
  WebSocket              BaseStrategy     Aggregator    PaperTrader
- REST API               StrategyRunner   (weighted)    LiveTrader
- Orderbook              Your Logic       (consensus)   Risk Manager
+ REST API               StrategyRunner   (weighted)    CLOB adapter
+ Orderbook              Your Logic       (consensus)   Risk controls
 ```
 
 ```
@@ -53,10 +53,10 @@ prediction-market-toolkit/
 │   ├── orderbook.py         # CLOB orderbook + analytics
 │   └── database.py          # SQLite trade/signal storage
 │
-├── execution/               # Trade execution layer
-│   ├── executor.py          # Unified paper/live routing
+├── execution/               # Paper execution and optional CLOB adapter
+│   ├── executor.py          # Paper routing; experimental CLOB mode
 │   ├── paper_trader.py      # Simulated trading with P&L tracking
-│   ├── live_trader.py       # Polymarket CLOB API (py-clob-client)
+│   ├── live_trader.py       # Experimental Polymarket CLOB adapter
 │   └── risk.py              # Kelly Criterion + drawdown protection
 │
 ├── backtest/                # Historical strategy evaluation
@@ -94,7 +94,15 @@ cp .env.example .env
 python examples/simple_bot.py
 ```
 
-This starts a paper trading bot with 3 example strategies (momentum, mean reversion, orderbook imbalance) that scans live Polymarket markets.
+This starts a paper-trading bot with three example strategies (momentum, mean reversion, and orderbook imbalance). It can fetch current Polymarket market data while keeping all trades simulated.
+
+## Paper Mode and Risk Controls
+
+`EXECUTION_MODE=paper` is the default and supported path. The demo keeps a virtual balance and records simulated positions; it does not place orders or establish a track record.
+
+The repository includes examples of capped position sizing, cooldowns, daily trade limits, open-position limits, and drawdown checks. They are safeguards to inspect and adapt—not a guarantee against loss. Before relying on a strategy, validate assumptions such as data quality, market liquidity, fees, slippage, and resolution rules.
+
+> The `live_trader.py` adapter is an experimental integration point and is not a supported live-trading workflow. It requires separate credentials and dependencies. Do not use it with real funds based on this repository alone.
 
 ### 3. Build Your Own Strategy
 
@@ -190,7 +198,7 @@ Features:
 ```python
 from execution.executor import TradeExecutor
 
-executor = TradeExecutor(mode="paper")  # or "live"
+executor = TradeExecutor(mode="paper")  # supported default
 
 # Execute based on analysis
 executor.execute_signal({
@@ -204,10 +212,10 @@ executor.execute_signal({
 
 | Component | Purpose |
 |---|---|
-| `TradeExecutor` | Routes to paper or live, handles cooldowns and limits |
+| `TradeExecutor` | Runs paper trades and applies cooldowns and limits |
 | `PaperTrader` | Virtual balance, position tracking, P&L |
-| `LiveTrader` | Polymarket CLOB API via `py-clob-client` |
-| `risk.py` | Kelly Criterion sizing, max drawdown halt |
+| `LiveTrader` | Experimental CLOB adapter; not part of the supported quick start |
+| `risk.py` | Example capped sizing and drawdown checks |
 
 ---
 
